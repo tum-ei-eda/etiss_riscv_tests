@@ -21,7 +21,7 @@ name: Trigger ETISS Test Flow and wait for completion
 
 on:
   pull_request:
-    branches: [ "coredsl2" ]
+    branches: [ "master" ]
     # paths:
     #   - .github/workflows/**
     #   - .github/actions/**
