@@ -30,7 +30,6 @@ jobs:
   trigger_repo:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
     - name: Trigger Seal5 ETISS Test Flow
       uses: peter-evans/repository-dispatch@v4
       with:
@@ -40,7 +39,7 @@ jobs:
          client-payload: '{"triggered_run_id": "${{ github.run_id }}", "ref": "${{ github.event.pull_request.head.sha }}", "from": "etiss_riscv_tests", "is_pr": "true"}'
 
     - name: Wait for Results
-      uses: ./.github/actions/wait-for-workflow-results
+      uses: tum-ei-eda/etiss/.github/actions/wait-for-workflow-results@44a8dd3035324d2fe3cd65c6b878cb84404df25b
       with:
           repo: 'tum-ei-eda/seal5_etiss_test_env'
           token: ${{ secrets.SEAL5_ACCESS_TOKEN }}
