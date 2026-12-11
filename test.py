@@ -144,7 +144,7 @@ def run_test(test_args: "tuple[pathlib.Path, str, pathlib.Path]", args):
 
 		log_streams(results_path / ("pass" if passed else "fail"), test_file.stem, etiss_proc, failaddr, test_addrs, args.keep_output)
 
-	except ValueError as e:
+	except (ValueError, IndexError):
 		t1 = time.time()
 		td = t1 - t0
 		ret = (False, "no result", td)
@@ -169,7 +169,7 @@ def main():
 
 	p.add_argument("tests_dir", help="Path containing the compiled RISC-V test binaries")
 	p.add_argument("etiss_exe", help="Path to bare_etiss_processor binary")
-	p.add_argument("--arch", nargs="*", default="RISCV", help="The ETISS architecture(s) to test. Specify multiple architectures as a space-separated list.")
+	p.add_argument("--arch", nargs="+", default=["RISCV"], help="The ETISS architecture(s) to test. Specify multiple architectures as a space-separated list.")
 	p.add_argument("--bits", default="32", help="Tests of which bitness to run. Can be '3264' for 32 and 64 bits.")
 	p.add_argument("--runlevel", default="u", help="List of runlevels to test. Can be 'm', 's', 'u' or any combination.")
 	p.add_argument("--ext", default="imcfd", help="List of standard extensions to test. Can be 'i', 'm', 'a', 'c', 'f', 'd', 'zfh' or any combination.")
@@ -177,8 +177,8 @@ def main():
 	p.add_argument("--timeout", default=10, type=float, help="Timeout to complete a test run, exceeding the timeout marks the test as failed.")
 	p.add_argument("-j", "--threads", type=int, help="Number of parallel threads to start. Assume CPU core count if no value is provided.")
 	p.add_argument("--jit", choices=["tcc", "gcc", "llvm"], default="tcc", help="Which ETISS JIT compiler to use.")
-	p.add_argument("--keep-output", choices=list(map(lambda x: x.name.lower(), KeepLogType.__members__.values())), default=KeepLogType.NONE.name.lower(), help="Save ETISS stdout/stderr to files")
-	p.add_argument("--trace", choices=list(map(lambda x: x.name.lower(), TraceMode.__members__.values())), default=TraceMode.NONE.name.lower(), help="Generate an instr/mem trace. Helpful for debugging.")
+	p.add_argument("--keep-output", choices=[name.lower() for name in KeepLogType.__members__], default=KeepLogType.NONE.name.lower(), help="Save ETISS stdout/stderr to files")
+	p.add_argument("--trace", choices=[name.lower() for name in TraceMode.__members__], default=TraceMode.NONE.name.lower(), help="Generate an instr/mem trace. Helpful for debugging.")
 	p.add_argument("--debug-jit", action="store_true", help="Enable jit.debug (gcc/tcc jit only)")
 	p.add_argument("--exit-on-loop", action="store_true", help="Instruct the simulator to terminate when a loop-to-self instruction sequence is detected.")
 	p.add_argument("--fail", action="store_true", help="Return non-zero exit code if at least one test failed.")
@@ -245,7 +245,7 @@ def main():
 		results = (process_map(test_fun, test_args, max_workers=num_threads))
 	except KeyboardInterrupt:
 		print("terminated")
-		return
+		return 130
 
 	results_dict = defaultdict(list)
 
@@ -262,7 +262,7 @@ def main():
 
 	print(f"done, summary:\nexecuted {len(results)} tests\nfailed: {fails}")
 
-	return fails
+	return 1 if args.fail and fails else 0
 
 if __name__ == "__main__":
 	sys.exit(main())
